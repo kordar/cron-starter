@@ -2,7 +2,123 @@
 
 一个 Go 语言的 cron 任务启动器，基于 **gocron** 和 **goframework-cron**，支持动态配置、分布式 worker、日志输出。
 
-下面通过 `starter_test.go` 测试示例说明如何使用。
+## 子模块
+
+| 目录 | 说明 |
+|------|------|
+| [fx](./fx) | Uber Fx 集成，实现 `GoCfgModule` 接口，按配置创建 Named cron 实例并注入容器 |
+
+## 快速接入 (Fx)
+
+```go
+import (
+    gocfgmodulefx "github.com/kordar/gocfg-load-module/fx/v2"
+    cronstarterfx "github.com/kordar/cron-starter/fx/v2"
+    goredisstarterfx "github.com/kordar/goredis-starter/fx/v2"
+)
+
+// 分布式模式需先注册 goredis
+gocfgmodulefx.Register(
+    goredisstarterfx.StarterModule("goredis", goredisstarterfx.WithIndex(1)),
+    cronstarterfx.StarterModule("cron", cronstarterfx.AfterGoredis()),
+)
+
+// 可选：注册全局钩子
+cronstarterfx.ProvideInitializeFn(myInitFn)
+```
+
+配置后通过命名注入或全局 API 获取：
+
+```go
+// Fx 命名注入
+type MyService struct {
+    fx.In
+    Cron *gocron.Gocron `name:"cron.default"`
+}
+
+// 全局 API
+client := goframeworkcron.GetCronClient("default")
+```
+
+详细配置参考与使用示例见 [fx/README.md](./fx/README.md)。
+
+------
+
+下面通过 `starter_test.go` 测试示例说明传统（非 Fx）用法。
+
+------
+
+## 本地与分布式模式
+
+cron-starter 通过 `mode` 控制调度行为：
+
+| mode | 行为 | 适用场景 |
+|------|------|----------|
+| `local`（默认） | 每个节点都执行全部任务 | 单实例、或各节点需独立执行 |
+| `distributed` | 一致性哈希，每个任务仅一个节点执行 | 多实例集群，避免重复执行 |
+
+### 本地模式
+
+```yaml
+id: my-cron
+mode: local
+```
+
+无需 `node_id` 和 Redis 配置。
+
+### 分布式模式
+
+```yaml
+id: my-cron
+mode: distributed
+node_id: node-1
+lb: redis
+lb_redis: default
+lb_redis_prefix: cron:nodes
+lb_redis_channel: cron:registry
+hashring_spots: 5
+```
+
+兼容旧配置：未设置 `mode` 但配置了 `lb=redis` 时，自动按分布式模式运行。
+
+### Worker 远程管控
+
+`node_type: worker` 时，会额外注册心跳任务，向控制端上报状态并接收 `reload-job` / `stop-job` 指令。
+
+### 分布式策略
+
+| distributed_strategy | 行为 | 适用场景 |
+|---------------------|------|----------|
+| `hashring`（默认） | 一致性哈希，任务均匀分散到各节点 | 多任务、需水平扩展 |
+| `leader` | 仅 Leader 节点执行全部任务 | 任务少、需避免全节点触发 |
+
+也可用 `mode: leader` 作为 `distributed` + `leader` 的简写。
+
+**Leader 模式：**
+```yaml
+id: my-cron
+mode: leader
+node_id: node-1
+lb_redis: default
+lb_redis_timeout: 30
+leader_register_only: true   # 默认 true，仅 Leader 注册 cron 条目
+```
+
+`leader_register_only: true` 时，非 Leader 节点不会注册 cron 定时器，避免无效唤醒。设为 `false` 则回退到「全节点注册 + 执行时过滤」的旧行为。
+
+**一致性哈希 + 分布式锁（防切换窗口重复执行）：**
+```yaml
+id: my-cron
+mode: distributed
+distributed_strategy: hashring
+node_id: node-1
+lb: redis
+lb_redis: default
+lb_redis_prefix: cron:nodes
+lb_redis_channel: cron:registry
+lock_enable: true
+lock_ttl: 60
+```
 
 ------
 

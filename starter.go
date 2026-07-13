@@ -27,11 +27,7 @@ func (m CronModule) runFn() (gocron.InitializeFunction, gocron.RuntimeFunction) 
 		initializeFn = m.args["cfgFn"].(gocron.InitializeFunction)
 
 	} else {
-		initializeFn = func(job gocron.Schedule) map[string]string {
-			return map[string]string{
-				"spec": "@every 10m",
-			}
-		}
+		initializeFn = DefaultInitializeFn
 	}
 
 	var runtimeFn gocron.RuntimeFunction
@@ -54,17 +50,21 @@ func (m CronModule) _load(id string, cfg map[string]string) {
 	}
 
 	starterOptions := NewStarterOptions(id, cfg)
-	lb := loadLb(m.Name(), starterOptions)
+	mode := resolveMode(starterOptions)
+	if starterOptions.Mode != "" {
+		mode = starterOptions.Mode
+	}
+	strategy := resolveDistributedStrategy(starterOptions)
+	scheduler := loadScheduler(m.Name(), starterOptions)
+	jobLock := loadJobLock(m.Name(), starterOptions)
 
 	fn1, fn2 := m.runFn()
-	err := goframeworkcron.AddGocronInstance(id, func(job gocron.Schedule) map[string]string {
-		return fn1(job)
-	}, func(job gocron.Schedule) bool {
-		if lb != nil {
-			return lb.Can(job.GetId())
-		}
-		return fn2(job)
-	})
+	err := InitGocronInstance(id, map[string]string{
+		gocron.CfgKeyMode:     mode,
+		gocron.CfgKeyNodeId:   starterOptions.NodeId,
+		gocron.CfgKeyNodeAddr: cfg["node_addr"],
+		"strategy":            strategy,
+	}, fn1, buildExecutionPolicy(scheduler.LB, fn2), jobLock, scheduler.Gate)
 
 	// 配置节点类型为work时，生成rest请求对象，并插入提交定时任务进行心跳维护。
 	loadWorker(m.Name(), starterOptions)
@@ -76,6 +76,10 @@ func (m CronModule) _load(id string, cfg map[string]string) {
 	if m.load != nil {
 		m.load(m.name, id, cfg)
 		logger.Debugf("[%s] triggering custom loader completion", m.Name())
+	}
+
+	if scheduler.Gate != nil {
+		goframeworkcron.SyncRegistration(id)
 	}
 
 	logger.Infof("[%s] loading module '%s' successfully", m.Name(), id)

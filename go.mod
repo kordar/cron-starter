@@ -24,3 +24,8 @@ require (
 	github.com/robfig/cron/v3 v3.0.1 // indirect
 	golang.org/x/net v0.33.0 // indirect
 )
+
+replace (
+	github.com/kordar/gocron => ../../packages/gocron
+	github.com/kordar/goframework-cron => ../../packages/goframework-cron
+)

@@ -6,6 +6,8 @@ import (
 
 type StarterOptions struct {
 	Id            string `json:"id"`
+	Mode          string `json:"mode"`
+	DistributedStrategy string `json:"distributed_strategy"`
 	NodeId        string `json:"node_id"`
 	NodeType      string `json:"node_type"`
 	HashringSpots int    `json:"hashring_spots"`
@@ -17,6 +19,13 @@ type StarterOptions struct {
 	LbRedisHeartbeat int    `json:"lb_redis_heartbeat"`
 	LbRedisPrefix    string `json:"lb_redis_prefix"`
 	LbRedisChannel   string `json:"lb_redis_channel"`
+
+	LockEnable bool   `json:"lock_enable"`
+	LockRedis  string `json:"lock_redis"`
+	LockPrefix string `json:"lock_prefix"`
+	LockTTL    int    `json:"lock_ttl"`
+
+	LeaderRegisterOnly bool `json:"leader_register_only"`
 
 	WorkerFeign              string `json:"worker_feign"`
 	WorkerFeignTrace         string `json:"worker_feign_trace"`
@@ -37,6 +46,8 @@ func NewStarterOptions(id string, cfg map[string]string) *StarterOptions {
 }
 
 func (options *StarterOptions) LoadConfig(cfg map[string]string) {
+	options.Mode = cfg["mode"]
+	options.DistributedStrategy = cfg["distributed_strategy"]
 	options.NodeId = cfg["node_id"]
 	options.NodeType = cfg["node_type"]
 	if cfg["hashring_spots"] == "" {
@@ -62,6 +73,21 @@ func (options *StarterOptions) LoadConfig(cfg map[string]string) {
 	options.LbRedisPrefix = cast.ToString(cfg["lb_redis_prefix"])
 	options.LbRedisChannel = cast.ToString(cfg["lb_redis_channel"])
 	options.LbRedisWeight = cfg["lb_redis_weight"]
+
+	options.LockEnable = cast.ToBool(cfg["lock_enable"])
+	options.LockRedis = cfg["lock_redis"]
+	options.LockPrefix = cfg["lock_prefix"]
+	if cfg["lock_ttl"] == "" {
+		options.LockTTL = 60
+	} else {
+		options.LockTTL = cast.ToInt(cfg["lock_ttl"])
+	}
+
+	if cfg["leader_register_only"] == "" {
+		options.LeaderRegisterOnly = true
+	} else {
+		options.LeaderRegisterOnly = cast.ToBool(cfg["leader_register_only"])
+	}
 
 	options.WorkerHeartbeatUrl = cfg["worker_heartbeat_uri"]
 	options.WorkerHeartbeatSpec = cfg["worker_heartbeat_spec"]

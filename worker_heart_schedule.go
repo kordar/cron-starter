@@ -46,7 +46,11 @@ func (h *WorkerHeartSchedule) Execute() {
 	}
 
 	if fetchMethod.Name == "stop-job" {
-		goframeworkcron.RemoveJob(h.options.Id, fetchMethod.JobId)
+		goframeworkcron.PauseJob(h.options.Id, fetchMethod.JobId)
+	}
+
+	if fetchMethod.Name == "start-job" {
+		goframeworkcron.ResumeJob(h.options.Id, fetchMethod.JobId)
 	}
 
 	if fetchMethod.Name == "reload-job" {

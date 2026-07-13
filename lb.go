@@ -20,24 +20,6 @@ type LB interface {
 	Load(value []string)
 }
 
-func loadLb(name string, options *StarterOptions) LB {
-	if options.Lb == "" {
-		return nil
-	}
-
-	if options.NodeId == "" {
-		logger.Fatalf("[%s] to enable load balancing, you must configure the parameter \"node_id\"", name)
-	}
-
-	if options.Lb == "redis" {
-		lbNodeWithRedis := NewLBNodeWithRedis(options.NodeId, options.HashringSpots)
-		StartRedisRegistry(options, lbNodeWithRedis)
-		return lbNodeWithRedis
-	}
-
-	return nil
-}
-
 func StartRedisRegistry(options *StarterOptions, lb LB) {
 
 	if !goframeworkredis.HasRedisInstance(options.LbRedis) {
