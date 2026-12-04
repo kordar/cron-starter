@@ -35,8 +35,9 @@ type StarterOptions struct {
 	WorkerFeignRetryCount    int    `json:"worker_feign_retry_count"`
 	WorkerFeignRetryWaitTime int    `json:"worker_feign_retry_wait_time"`
 
-	WorkerHeartbeatSpec string `json:"worker_heartbeat_spec"`
-	WorkerHeartbeatUrl  string `json:"worker_heartbeat_url"`
+	WorkerHeartbeatSpec  string `json:"worker_heartbeat_spec"`
+	WorkerHeartbeatUrl   string `json:"worker_heartbeat_url"`
+	WorkerHeartbeatToken string `json:"worker_heartbeat_token"`
 }
 
 func NewStarterOptions(id string, cfg map[string]string) *StarterOptions {
@@ -91,6 +92,7 @@ func (options *StarterOptions) LoadConfig(cfg map[string]string) {
 
 	options.WorkerHeartbeatUrl = cfg["worker_heartbeat_uri"]
 	options.WorkerHeartbeatSpec = cfg["worker_heartbeat_spec"]
+	options.WorkerHeartbeatToken = cfg["worker_heartbeat_token"]
 	options.WorkerFeign = cfg["worker_feign"]
 	options.WorkerFeignTrace = cfg["worker_feign_trace"]
 	options.WorkerFeignDebug = cfg["worker_feign_debug"]

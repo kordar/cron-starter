@@ -83,7 +83,15 @@ hashring_spots: 5
 
 ### Worker 远程管控
 
-`node_type: worker` 时，会额外注册心跳任务，向控制端上报状态并接收 `reload-job` / `stop-job` 指令。
+`node_type: worker` 时，会额外注册心跳任务，向控制端上报状态并接收 `reload-job` / `stop-job` / `start-job` 指令。
+
+控制面若配置了 `cron_worker_token`，worker 需同步设置：
+
+```toml
+worker_heartbeat_token = "change-me"
+```
+
+请求会自动带上 `X-Cron-Token`（以及 `X-Cron-Node` / `X-Cron-Instance`）。
 
 ### 分布式策略
 

@@ -2,11 +2,12 @@ package cron_starter
 
 import (
 	"context"
+	"log/slog"
+	"os"
 	"sync/atomic"
 	"time"
 
 	goframeworkredis "github.com/kordar/goframework-goredis"
-	logger "github.com/kordar/gologger"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -31,10 +32,12 @@ func NewRedisLeader(client redis.UniversalClient, key, nodeId string, ttl time.D
 func startRedisLeader(name string, options *StarterOptions) *RedisLeader {
 	redisName := options.LbRedis
 	if redisName == "" {
-		logger.Fatalf("[%s] leader strategy requires lb_redis", name)
+		slog.Error("leader strategy requires lb_redis", "module", name)
+		os.Exit(1)
 	}
 	if !goframeworkredis.HasRedisInstance(redisName) {
-		logger.Fatalf("[%s] redis instance %q is required for leader election", name, redisName)
+		slog.Error("redis instance is required for leader election", "module", name, "redis", redisName)
+		os.Exit(1)
 	}
 
 	key := options.LbRedisPrefix + ":leader:" + options.Id

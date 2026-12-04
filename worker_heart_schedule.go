@@ -1,11 +1,12 @@
 package cron_starter
 
 import (
+	"log/slog"
+	"strings"
+
 	"github.com/kordar/gocron"
 	goframeworkcron "github.com/kordar/goframework-cron"
-	logger "github.com/kordar/gologger"
 	"github.com/kordar/goresty"
-	"strings"
 )
 
 type WorkerHeartSchedule struct {
@@ -25,9 +26,8 @@ func (h *WorkerHeartSchedule) GetId() string {
 func (h *WorkerHeartSchedule) GetSpec() string {
 	if h.options.WorkerHeartbeatSpec != "" {
 		return h.options.WorkerHeartbeatSpec
-	} else {
-		return h.BaseSchedule.GetSpec()
 	}
+	return h.BaseSchedule.GetSpec()
 }
 
 func (h *WorkerHeartSchedule) Execute() {
@@ -35,11 +35,20 @@ func (h *WorkerHeartSchedule) Execute() {
 	fetchMethod := FetchMethod{}
 	_, err := h.feign.Request().SetBody(items).SetResult(&fetchMethod).Post(h.options.WorkerHeartbeatUrl)
 	if err != nil {
-		logger.Warnf("[%s-%s] request %s err: %v", h.options.Id, h.GetId(), h.options.WorkerHeartbeatUrl, err)
+		slog.Warn("worker heartbeat request failed",
+			"instance", h.options.Id,
+			"schedule", h.GetId(),
+			"url", h.options.WorkerHeartbeatUrl,
+			"err", err,
+		)
 		return
 	}
 
-	logger.Infof("[%s-%s] response data is %+v", h.options.Id, h.GetId(), fetchMethod)
+	slog.Info("worker heartbeat response",
+		"instance", h.options.Id,
+		"schedule", h.GetId(),
+		"response", fetchMethod,
+	)
 
 	if strings.HasPrefix(fetchMethod.Name, "#") {
 		return
@@ -56,5 +65,4 @@ func (h *WorkerHeartSchedule) Execute() {
 	if fetchMethod.Name == "reload-job" {
 		goframeworkcron.ReloadJob(h.options.Id, fetchMethod.JobId)
 	}
-
 }

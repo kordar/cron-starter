@@ -1,12 +1,13 @@
 package cron_starter
 
 import (
+	"log/slog"
+	"os"
 	"time"
 
 	"github.com/go-resty/resty/v2"
 	goframeworkcron "github.com/kordar/goframework-cron"
 	goframeworkresty "github.com/kordar/goframework-resty"
-	logger "github.com/kordar/gologger"
 	"github.com/kordar/goresty"
 	"github.com/spf13/cast"
 )
@@ -18,32 +19,46 @@ func loadWorker(name string, options *StarterOptions) {
 	}
 
 	feign := getFeign(name, options)
-	// logger.Infof("===============%s", options.Id)
 	goframeworkcron.AddJob(options.Id, NewWorkerHeartSchedule(feign, options))
-	//goframeworkcron.AddJob(id, NewWorkerHeartSchedule(id, cfg["remote_worker_heart_spec"]))
-
 }
 
 func getFeign(name string, options *StarterOptions) *goresty.Feign {
 	if options.NodeId == "" {
-		logger.Fatalf("[%s] you must configure the parameter \"node_id\"", name)
+		slog.Error("node_id is required", "module", name)
+		os.Exit(1)
 	}
 
 	if options.WorkerFeignHost == "" {
-		logger.Fatalf("[%s] you must configure the parameter \"worker_feign_host\"", name)
+		slog.Error("worker_feign_host is required", "module", name)
+		os.Exit(1)
+	}
+
+	attachWorkerHeaders := func(feign *goresty.Feign) {
+		feign.OnBeforeRequest(func(client *resty.Client, request *resty.Request) error {
+			if options.WorkerHeartbeatToken != "" {
+				request.SetHeader("X-Cron-Token", options.WorkerHeartbeatToken)
+			}
+			if options.NodeId != "" {
+				request.SetHeader("X-Cron-Node", options.NodeId)
+			}
+			if options.Id != "" {
+				request.SetHeader("X-Cron-Instance", options.Id)
+			}
+			if options.WorkerFeignTrace == "enable" {
+				request.EnableTrace()
+			}
+			return nil
+		})
 	}
 
 	if options.WorkerFeign != "" && goframeworkresty.HasFeignInstance(options.WorkerFeign) {
-		return goframeworkresty.GetFeignClient(options.WorkerFeign)
+		feign := goframeworkresty.GetFeignClient(options.WorkerFeign)
+		attachWorkerHeaders(feign)
+		return feign
 	}
 
 	feign := goresty.NewFeign(nil)
-	feign.OnBeforeRequest(func(client *resty.Client, request *resty.Request) error {
-		if options.WorkerFeignTrace == "enable" {
-			request.EnableTrace()
-		}
-		return nil
-	})
+	attachWorkerHeaders(feign)
 
 	feign.Options(func(client *resty.Client) {
 		client.SetBaseURL(options.WorkerFeignHost)
@@ -64,7 +79,7 @@ func getFeign(name string, options *StarterOptions) *goresty.Feign {
 	})
 
 	feign.OnError(func(request *resty.Request, err error) {
-		logger.Errorf("[%s] request err = %+v", name, err)
+		slog.Error("worker feign request failed", "module", name, "err", err)
 	})
 
 	return feign

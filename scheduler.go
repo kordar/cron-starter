@@ -1,9 +1,11 @@
 package cron_starter
 
 import (
+	"log/slog"
+	"os"
+
 	"github.com/kordar/gocron"
 	goframeworkcron "github.com/kordar/goframework-cron"
-	logger "github.com/kordar/gologger"
 )
 
 type SchedulerContext struct {
@@ -25,7 +27,8 @@ func loadScheduler(name string, options *StarterOptions) *SchedulerContext {
 
 func loadDistributedScheduler(name string, options *StarterOptions) *SchedulerContext {
 	if options.NodeId == "" {
-		logger.Fatalf("[%s] distributed mode requires parameter \"node_id\"", name)
+		slog.Error("distributed mode requires node_id", "module", name)
+		os.Exit(1)
 	}
 	if options.Lb == "" {
 		options.Lb = "redis"
@@ -50,9 +53,11 @@ func loadDistributedScheduler(name string, options *StarterOptions) *SchedulerCo
 			StartRedisRegistry(options, lbNodeWithRedis)
 			return &SchedulerContext{LB: lbNodeWithRedis}
 		}
-		logger.Fatalf("[%s] unsupported distributed lb provider %q", name, options.Lb)
+		slog.Error("unsupported distributed lb provider", "module", name, "lb", options.Lb)
+		os.Exit(1)
 	default:
-		logger.Fatalf("[%s] unsupported distributed strategy %q, use %q or %q", name, strategy, StrategyHashring, StrategyLeader)
+		slog.Error("unsupported distributed strategy", "module", name, "strategy", strategy, "supported", []string{StrategyHashring, StrategyLeader})
+		os.Exit(1)
 	}
 	return &SchedulerContext{}
 }

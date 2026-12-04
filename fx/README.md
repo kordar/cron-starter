@@ -80,6 +80,7 @@ appCron.Add(mySchedule)
 | `lock_enable` / `lock_redis` / `lock_ttl` | 分布式锁 |
 | `node_type` | `worker` 时启用远程心跳管控 |
 | `worker_feign_host` | worker 控制端地址 |
+| `worker_heartbeat_token` | 与控制面 `cron_worker_token` 一致；写入 `X-Cron-Token` |
 
 ---
 

@@ -3,10 +3,11 @@ package cron_starter
 import (
 	"context"
 	"fmt"
+	"log/slog"
+	"os"
 	"time"
 
 	goframeworkredis "github.com/kordar/goframework-goredis"
-	logger "github.com/kordar/gologger"
 	"github.com/kordar/gocron"
 	"github.com/redis/go-redis/v9"
 )
@@ -37,10 +38,12 @@ func loadJobLock(name string, options *StarterOptions) gocron.JobLock {
 		redisName = options.LbRedis
 	}
 	if redisName == "" {
-		logger.Fatalf("[%s] lock_enable requires lock_redis or lb_redis", name)
+		slog.Error("lock_enable requires lock_redis or lb_redis", "module", name)
+		os.Exit(1)
 	}
 	if !goframeworkredis.HasRedisInstance(redisName) {
-		logger.Fatalf("[%s] redis instance %q is required for job lock", name, redisName)
+		slog.Error("redis instance is required for job lock", "module", name, "redis", redisName)
+		os.Exit(1)
 	}
 
 	prefix := options.LockPrefix

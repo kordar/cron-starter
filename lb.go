@@ -1,11 +1,13 @@
 package cron_starter
 
 import (
-	goframeworkredis "github.com/kordar/goframework-goredis"
-	logger "github.com/kordar/gologger"
-	"github.com/kordar/registry"
-	"github.com/kordar/registry-goredis"
+	"log/slog"
+	"os"
 	"time"
+
+	goframeworkredis "github.com/kordar/goframework-goredis"
+	"github.com/kordar/registry"
+	registry_goredis "github.com/kordar/registry-goredis"
 )
 
 type LBNode struct {
@@ -23,15 +25,18 @@ type LB interface {
 func StartRedisRegistry(options *StarterOptions, lb LB) {
 
 	if !goframeworkredis.HasRedisInstance(options.LbRedis) {
-		logger.Fatalf("To start the redis registry, you must running the instance '%s' for redis.", options.LbRedis)
+		slog.Error("redis instance is required for redis registry", "redis", options.LbRedis)
+		os.Exit(1)
 	}
 
 	if options.LbRedisPrefix == "" {
-		logger.Fatal("To start the redis registry, you must configure the parameter 'lb_redis_prefix'.")
+		slog.Error("lb_redis_prefix is required for redis registry")
+		os.Exit(1)
 	}
 
 	if options.LbRedisChannel == "" {
-		logger.Fatal("To start the redis registry, you must configure the parameter 'lb_redis_channel'.")
+		slog.Error("lb_redis_channel is required for redis registry")
+		os.Exit(1)
 	}
 
 	redisClient := goframeworkredis.GetRedisClient(options.LbRedis)
