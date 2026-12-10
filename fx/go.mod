@@ -3,10 +3,10 @@ module github.com/kordar/cron-starter/fx/v2
 go 1.22
 
 require (
-	github.com/kordar/cron-starter v0.1.2
+	github.com/kordar/cron-starter v0.1.3
 	github.com/kordar/gocfg-load-module/fx/v2 v2.0.0
-	github.com/kordar/gocron v1.1.1
-	github.com/kordar/goframework-cron v1.1.2
+	github.com/kordar/gocron v1.1.2
+	github.com/kordar/goframework-cron v1.1.3
 	github.com/kordar/goframework-goredis v0.1.1
 	github.com/spf13/cast v1.7.1
 	go.uber.org/fx v1.24.0
