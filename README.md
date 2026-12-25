@@ -59,12 +59,11 @@ cron-starter 通过 `mode` 控制调度行为：
 
 ### 本地模式
 
-```yaml
-id: my-cron
-mode: local
+```toml
+[cron.sys]
 ```
 
-无需 `node_id` 和 Redis 配置。
+`id` 缺省用段名，`mode` 缺省 `local`，`node_id` 缺省用 `[nodeman] node_id`。
 
 ### 分布式模式
 
@@ -81,17 +80,25 @@ hashring_spots: 5
 
 兼容旧配置：未设置 `mode` 但配置了 `lb=redis` 时，自动按分布式模式运行。
 
-### Worker 远程管控
+### 远端节点
 
-`node_type: worker` 时，会额外注册心跳任务，向控制端上报状态并接收 `reload-job` / `stop-job` / `start-job` 指令。
+拆分服务配 `[nodeman] remote_url` 后，本机 cron 实例作为远端节点向 Admin 上报心跳、快照并拉取命令。可选 `name` / `description` 会随节点上报：
 
-控制面若配置了 `cron_worker_token`，worker 需同步设置：
+- 上报：`POST /nodeman/agent/report`
+- 拉命令：`POST /nodeman/agent/commands/pull`
+- `cluster_id`：`cron/{instance}`
 
 ```toml
-worker_heartbeat_token = "change-me"
+[nodeman]
+node_id = "oa-1"
+remote_url = "http://goadmin-host:8082"
+# name = "OA 服务"
+# description = "拆分出去的 OA 进程"
+
+[cron.app]
 ```
 
-请求会自动带上 `X-Cron-Token`（以及 `X-Cron-Node` / `X-Cron-Instance`）。
+旧配置 `role=agent`、`node_type=worker` 仍兼容。
 
 ### 分布式策略
 

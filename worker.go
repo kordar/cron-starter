@@ -6,20 +6,16 @@ import (
 	"time"
 
 	"github.com/go-resty/resty/v2"
-	goframeworkcron "github.com/kordar/goframework-cron"
 	goframeworkresty "github.com/kordar/goframework-resty"
 	"github.com/kordar/goresty"
 	"github.com/spf13/cast"
 )
 
 func loadWorker(name string, options *StarterOptions) {
-
-	if options.NodeType != "worker" {
-		return
-	}
-
-	feign := getFeign(name, options)
-	goframeworkcron.AddJob(options.Id, NewWorkerHeartSchedule(feign, options))
+	// 节点心跳与命令改由 cron-starter/fx 挂到本业务 nodeman Plane。
+	// 保留函数以免旧调用点编译失败；不再注册 /cron/worker/heartbeat 任务。
+	_ = name
+	_ = options
 }
 
 func getFeign(name string, options *StarterOptions) *goresty.Feign {
