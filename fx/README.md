@@ -20,33 +20,26 @@ gocfgmodulefx.Register(cronstarterfx.StarterModule("cron"))
 #### 单实例
 
 ```toml
-[cron]
-id = "default"
-mode = "local"
+[cron.sys]
 ```
 
 #### 多实例
 
 ```toml
-[cron.app]
-mode = "distributed"
-node_id = "node-1"
-lb = "redis"
-lb_redis = "default"
-lb_redis_prefix = "cron:nodes"
-lb_redis_channel = "cron:registry"
+[cron.sys]
+[cron.xxx]
 
-[cron.worker]
-mode = "leader"
-node_id = "node-2"
-node_type = "worker"
-worker_feign_host = "https://control.example.com"
-lb_redis = "default"
+# 拆分服务：本机实例照常跑，作为远端节点向 Admin 上报
+# [nodeman]
+# node_id = "oa-1"
+# remote_url = "http://goadmin-host:8082"
+# name = "OA 服务"
+# description = "拆分出去的 OA 进程"
 ```
 
 ### 3. 在业务模块中注入
 
-实例以 `name:"cron.<id>"` 注册，返回类型为 `*gocron.Gocron`：
+配置里出现的 `[cron.<id>]` 会在启动时创建实例并挂本地节点，即使暂时没有业务注入。实例以 `name:"cron.<id>"` 注册，返回类型为 `*gocron.Gocron`：
 
 ```go
 type MyService struct {
@@ -74,13 +67,11 @@ appCron.Add(mySchedule)
 | 配置项 | 说明 |
 |--------|------|
 | `mode` | `local`（默认）/ `distributed` / `leader` |
-| `node_id` | 节点 ID，分布式模式必填 |
+| `node_id` | 缺省用 `[nodeman] node_id`；分布式模式需要进程节点 ID |
 | `distributed_strategy` | `hashring`（默认）/ `leader` |
 | `lb` / `lb_redis` | 负载均衡后端，默认 `redis` |
 | `lock_enable` / `lock_redis` / `lock_ttl` | 分布式锁 |
-| `node_type` | `worker` 时启用远程心跳管控 |
-| `worker_feign_host` | worker 控制端地址 |
-| `worker_heartbeat_token` | 与控制面 `cron_worker_token` 一致；写入 `X-Cron-Token` |
+| `node_type` / `worker_feign_host` | 旧远端写法，新配置用 `[nodeman] remote_url` |
 
 ---
 
